@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Turbojet Thrust Simulator</title>
+<style>
+  :root { --bg:#07080A; --ink:#E9EAEE; --muted:#7B7F8A; --dim:#4B4F59; --neon:#FF6B1A; --neon2:#FFB067;
+          --glass:rgba(255,255,255,.035); --edge:rgba(255,255,255,.08); --good:#FFB067; --bad:#FF4D4D;
+          --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace; }
+  * { box-sizing:border-box; }
+  html,body { min-height:100%; }
+  body { margin:0; color:var(--ink); background:
+      radial-gradient(900px 500px at 85% -10%, rgba(255,107,26,.13), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(255,107,26,.07), transparent 60%),
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px) 0 0/44px 44px,
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0/44px 44px,
+      var(--bg);
+      font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+  header { padding:40px 44px 30px; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  header .title { font-size:13px; letter-spacing:4px; text-transform:uppercase; color:var(--neon); font-weight:600; }
+  header h1 { margin:10px 0 0; font-size:32px; font-weight:300; letter-spacing:-.5px; }
+  header h1 b { font-weight:650; }
+  header p { margin:0; font-size:12px; color:var(--muted); max-width:380px; line-height:1.7; font-family:var(--mono); }
+  main { display:grid; grid-template-columns:340px 1fr; gap:22px; padding:0 44px 48px; align-items:start; max-width:1480px; margin:0 auto; }
+  .panel { background:var(--glass); border:1px solid var(--edge); border-radius:20px; padding:24px 24px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 30px 60px -30px rgba(0,0,0,.6); }
+  .panel h2 { font-size:11px; font-weight:600; margin:0 0 20px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; display:flex; align-items:center; gap:10px; }
+  .panel h2::before { content:""; width:14px; height:1px; background:linear-gradient(90deg,var(--neon),transparent); }
+  label { display:grid; grid-template-columns:1fr 112px; align-items:center; gap:12px; font-size:12.5px; margin-bottom:12px; color:#C9CBD2; }
+  label span { line-height:1.3; }
+  label small { display:block; color:var(--dim); font-size:10.5px; margin-top:3px; font-family:var(--mono); letter-spacing:.2px; }
+  label small.pub { color:var(--neon2); }
+  input[type=number] { width:112px; padding:8px 10px; border:1px solid var(--edge); border-radius:10px; font-size:13px; background:rgba(0,0,0,.4); color:var(--ink); font-family:var(--mono); transition:border-color .2s, box-shadow .2s; }
+  input[type=number]:focus { outline:none; border-color:rgba(255,107,26,.7); box-shadow:0 0 0 4px rgba(255,107,26,.12), 0 0 22px -6px rgba(255,107,26,.6); }
+  input.bad { border-color:var(--bad); }
+  .row { display:flex; gap:10px; margin-top:20px; }
+  button { background:linear-gradient(120deg,var(--neon),var(--neon2)); color:#0A0A0B; border:0; padding:11px 20px; border-radius:12px; cursor:pointer; font-size:12.5px; font-weight:650; letter-spacing:.2px; box-shadow:0 10px 30px -10px rgba(255,107,26,.7); transition:transform .12s, box-shadow .25s; }
+  button:hover { box-shadow:0 14px 36px -8px rgba(255,107,26,.85); transform:translateY(-1px); }
+  button:active { transform:translateY(0); }
+  button.secondary { background:transparent; color:var(--neon2); border:1px solid rgba(255,255,255,.12); box-shadow:none; }
+  button.secondary:hover { border-color:rgba(255,107,26,.6); box-shadow:none; transform:none; }
+  .hero { position:relative; border-radius:18px; padding:14px 14px 8px; margin-bottom:20px; border:1px solid rgba(255,107,26,.2); background:linear-gradient(170deg,rgba(255,107,26,.10),rgba(0,0,0,0) 60%); overflow:hidden; }
+  .hero-label { font-size:10.5px; letter-spacing:2.2px; text-transform:uppercase; color:var(--muted); text-align:center; }
+  .meter { width:100%; display:block; margin-top:4px; }
+  .meter .seg { transition:fill .35s ease; }
+  .hero-value { font-family:var(--mono); font-size:46px; font-weight:600; text-align:center; margin-top:12px; letter-spacing:-1px; line-height:1.1; }
+  .hero-value span { font-size:inherit; color:var(--ink); font-weight:600; }
+  .hero-sub { font-family:var(--mono); font-size:10.5px; color:var(--muted); text-align:center; padding:6px 4px 4px; line-height:1.6; }
+  .note { font-size:11.5px; color:var(--dim); margin-top:16px; line-height:1.7; }
+  .note b { color:var(--neon2); font-weight:600; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .card { background:rgba(0,0,0,.35); border:1px solid var(--edge); border-radius:16px; padding:18px 18px 16px; position:relative; overflow:hidden; }
+  .card::after { content:""; position:absolute; right:-30px; top:-30px; width:90px; height:90px; border-radius:50%; background:radial-gradient(circle,rgba(255,107,26,.18),transparent 70%); }
+  .card .hd { font-size:10.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1.8px; }
+  .card .big { font-family:var(--mono); font-size:28px; font-weight:500; color:var(--ink); padding:12px 0 6px; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+  .card .sub { font-family:var(--mono); font-size:10.5px; color:var(--dim); }
+  .card .dev { display:inline-block; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--good); border:1px solid rgba(255,176,103,.3); border-radius:6px; padding:3px 8px; }
+  .card .dev.warn { color:var(--bad); border-color:rgba(255,77,77,.35); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:left; padding:11px 10px; border-bottom:1px solid var(--edge); }
+  th { color:var(--dim); font-weight:600; font-size:10px; text-transform:uppercase; letter-spacing:1.6px; }
+  td { color:#C9CBD2; }
+  td.num { text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  .checks { padding:0; margin:0; }
+  .checks li { font-size:12px; margin:0 0 8px; list-style:none; padding:9px 12px 9px 30px; border-radius:10px; background:rgba(0,0,0,.3); border:1px solid var(--edge); color:#BFC1C8; line-height:1.45; position:relative; }
+  .checks li::before { content:""; position:absolute; left:12px; top:14px; width:7px; height:7px; border-radius:50%; background:var(--neon); box-shadow:0 0 10px var(--neon); }
+  .checks li.fail { border-color:rgba(255,77,77,.3); color:#FFB4B4; }
+  .checks li.fail::before { background:var(--bad); box-shadow:0 0 10px var(--bad); }
+  .checks li.summary { background:none; border:0; font-family:var(--mono); color:var(--neon2); padding-left:0; font-size:12px; margin-top:4px; }
+  .checks li.summary::before { content:none; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .section { margin-top:22px; }
+  .legend { display:flex; gap:18px; font-size:11px; color:var(--muted); margin:-8px 0 12px; flex-wrap:wrap; font-family:var(--mono); }
+  .legend i { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:7px; }
+  .legend i.dash { border-top-style:dashed; }
+  svg text { font-family:var(--mono); }
+  @media (max-width:980px) { main { grid-template-columns:1fr; padding:0 18px 30px; } .grid2,.cards { grid-template-columns:1fr; } header { padding:28px 20px 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="title">Propulsion · Cycle model</div><h1>Small Turbojet <b>Thrust</b> Simulator</h1></div>
+  <p>Single-spool Brayton cycle with component losses. Validated against a published 74 N design point (ABCM ENCIT 2002, CIT02-0599, Table 1).</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Inputs</h2>
+    <div class="hero">
+      <div class="hero-label">Calculated net thrust</div>
+      <svg class="meter" viewBox="0 0 320 64" width="100%">
+        <rect class="seg" id="seg0" x="1" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg1" x="9" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg2" x="17" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg3" x="25" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg4" x="33" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg5" x="41" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg6" x="49" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg7" x="57" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg8" x="65" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg9" x="73" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg10" x="81" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg11" x="89" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg12" x="97" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg13" x="105" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg14" x="113" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg15" x="121" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg16" x="129" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg17" x="137" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg18" x="145" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg19" x="153" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg20" x="161" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg21" x="169" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg22" x="177" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg23" x="185" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg24" x="193" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg25" x="201" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg26" x="209" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg27" x="217" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg28" x="225" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg29" x="233" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg30" x="241" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg31" x="249" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg32" x="257" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg33" x="265" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg34" x="273" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg35" x="281" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg36" x="289" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg37" x="297" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg38" x="305" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <rect class="seg" id="seg39" x="313" y="18" width="6" height="24" rx="1.5" fill="#24262C"/>
+        <text x="0" y="60" font-size="9" fill="#4B4F59">0 N</text>
+        <text x="160" y="60" font-size="9" fill="#4B4F59" text-anchor="middle">50 N</text>
+        <text x="320" y="60" font-size="9" fill="#4B4F59" text-anchor="end">100 N</text>
+      </svg>
+      <div class="hero-value"><span id="liveThrust">–</span></div>
+      <div class="hero-sub" id="liveSub"></div>
+    </div>
+    <div id="inputs"></div>
+    <div class="row">
+      <button id="run">Run</button>
+      <button class="secondary" id="reset">Reset to published</button>
+    </div>
+    <p class="note">Fields tagged <b>published</b> come from the published engine. Others are standard or assumed. Red fields are out of range.</p>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>Results (sea-level static)</h2>
+      <div class="cards" id="cards"></div>
+    </div>
+
+    <div class="grid2 section">
+      <div class="panel">
+        <h2>Validation against published</h2>
+        <table id="valTable"></table>
+      </div>
+      <div class="panel">
+        <h2>Checks</h2>
+        <ul class="checks" id="checks" style="padding:0;margin:0"></ul>
+      </div>
+    </div>
+
+    <div class="grid2 section">
+      <div class="panel">
+        <h2>Thrust and SFC against pressure ratio</h2>
+        <div class="legend"><span><i style="border-color:#EDEDEF"></i>Thrust (N)</span><span><i class="dash" style="border-color:#FF6B1A"></i>SFC</span></div>
+        <svg id="chartR" viewBox="0 0 460 280" width="100%"></svg>
+      </div>
+      <div class="panel">
+        <h2>Thrust and SFC against turbine entry temperature</h2>
+        <div class="legend"><span><i style="border-color:#EDEDEF"></i>Thrust (N)</span><span><i class="dash" style="border-color:#FF6B1A"></i>SFC</span></div>
+        <svg id="chartT" viewBox="0 0 460 280" width="100%"></svg>
+      </div>
+    </div>
+
+    <div class="panel section">
+      <h2>Sensitivity of thrust</h2>
+      <svg id="chartS" viewBox="0 0 760 240" width="100%"></svg>
+      <p class="note" id="uncert"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---------------- Model (same equations as thrust_simulator.py) ----------------
+const DEFAULTS = {
+  r: 2.7, Tt3: 1100, mdot: 0.155, eta_c: 0.79, eta_t: 0.80, dp: 0.05,
+  eta_b: 0.99, eta_m: 0.99, eta_n: 0.97, inlet_rec: 0.98, LHV: 43100,
+  g: 1.40, R: 287, cp: 1.005, gg: 1.33, cpg: 1.15,
+  M0: 0.0, T0: 288.15, p0: 101.325
+};
+const PUBLISHED = { thrust_N: 74.0, sfc_kg_daN_h: 1.45, egt_K: 998.0 };
+const PUB_KEYS = ["r","Tt3","mdot","eta_c","eta_t","dp"];
+
+const FIELDS = [
+  { k:"r", label:"Overall pressure ratio", unit:"–", min:1.0001, max:1000, step:0.1, pub:true },
+  { k:"Tt3", label:"Turbine entry temperature", unit:"K", min:0.0001, max:100000, step:5, pub:true },
+  { k:"mdot", label:"Air mass flow", unit:"kg/s", min:0.0000001, max:1000000, step:0.005, pub:true },
+  { k:"eta_c", label:"Compressor efficiency", unit:"–", min:0.0001, max:1, step:0.01, pub:true },
+  { k:"eta_t", label:"Turbine efficiency", unit:"–", min:0.0001, max:1, step:0.01, pub:true },
+  { k:"dp", label:"Combustor pressure loss", unit:"–", min:0, max:0.9999, step:0.01, pub:true },
+  { k:"eta_b", label:"Combustion efficiency", unit:"–", min:0.0001, max:1, step:0.01 },
+  { k:"eta_m", label:"Mechanical efficiency", unit:"–", min:0.0001, max:1, step:0.01 },
+  { k:"eta_n", label:"Nozzle coefficient", unit:"–", min:0.0001, max:1, step:0.01 },
+  { k:"inlet_rec", label:"Inlet pressure recovery", unit:"–", min:0.0001, max:1, step:0.01 },
+  { k:"LHV", label:"Fuel heating value", unit:"kJ/kg", min:0.0001, max:1000000, step:100 },
+  { k:"p0", label:"Ambient pressure", unit:"kPa", min:0.0001, max:100000, step:0.1 },
+];
+
+class InputError extends Error {}
+function checkInputs(r, M0, T0, p0, s) {
+  const bad = [];
+  if (!(r > 1)) bad.push("pressure ratio must be greater than 1");
+  if (!(T0 > 0)) bad.push("ambient temperature must be above 0 K");
+  if (!(p0 > 0)) bad.push("ambient pressure must be above 0 kPa");
+  if (!(M0 >= 0 && M0 < 1.5)) bad.push("flight Mach number must be from 0 to 1.5");
+  for (const k of ["eta_c","eta_t","eta_b","eta_m","eta_n"]) if (!(s[k] > 0 && s[k] <= 1)) bad.push(`${k} must be above 0 and at most 1`);
+  if (!(s.dp >= 0 && s.dp < 1)) bad.push("combustor pressure loss must be from 0 up to (not including) 1");
+  if (!(s.inlet_rec > 0 && s.inlet_rec <= 1)) bad.push("inlet pressure recovery must be above 0 and at most 1");
+  if (!(s.mdot > 0)) bad.push("air mass flow must be above 0 kg/s");
+  if (!(s.LHV > 0)) bad.push("fuel heating value must be above 0 kJ/kg");
+  if (bad.length) throw new InputError(bad.join("; "));
+  const g = s.g, Tt0 = T0*(1+(g-1)/2*M0*M0), Tt2 = Tt0 + Tt0*(Math.pow(r,(g-1)/g)-1)/s.eta_c;
+  if (!(s.Tt3 > Tt2)) throw new InputError(`turbine entry temperature (${s.Tt3.toFixed(0)} K) must be above the compressor exit temperature (${Tt2.toFixed(0)} K) at this pressure ratio`);
+}
+function cycle(r, M0, T0, p0, s) {
+  checkInputs(r, M0, T0, p0, s);
+  const g=s.g, R=s.R, cp=s.cp, gg=s.gg, cpg=s.cpg;
+  const a0 = Math.sqrt(g*R*T0), V0 = M0*a0;
+  const Tt0 = T0*(1+(g-1)/2*M0*M0);
+  const pt0 = p0*Math.pow(1+(g-1)/2*M0*M0, g/(g-1));
+  const pt2 = s.inlet_rec*pt0;
+  const Tt2 = Tt0 + Tt0*(Math.pow(r,(g-1)/g)-1)/s.eta_c;
+  const Wc = cp*(Tt2-Tt0);
+  const f = cpg*(s.Tt3-Tt2)/(s.eta_b*s.LHV);
+  const Tt4 = s.Tt3 - Wc/(s.eta_m*(1+f)*cpg);
+  const pt3 = pt2*r*(1-s.dp);
+  const pt4 = pt3*Math.pow(1-(s.Tt3-Tt4)/(s.eta_t*s.Tt3), gg/(gg-1));
+  const Rg = cpg*1000*(gg-1)/gg;
+  const crit = Math.pow(2/(gg+1), gg/(gg-1));
+  const choked = p0 < pt4*crit;
+  let Ve, pe, Ae;
+  if (choked) {
+    const Te = Tt4*2/(gg+1);
+    Ve = Math.sqrt(s.eta_n)*Math.sqrt(gg*Rg*Te);
+    pe = pt4*crit;
+    const mgas = (1+f)*s.mdot;
+    Ae = mgas*Math.sqrt(Tt4)/(pt4*1000*Math.sqrt(gg/Rg)*Math.pow(2/(gg+1),(gg+1)/(2*(gg-1))));
+  } else {
+    Ve = Math.sqrt(2*cpg*1000*Tt4*(1-Math.pow(p0/pt4,(gg-1)/gg))*s.eta_n);
+    pe = p0; Ae = 0;
+  }
+  const Fmom = s.mdot*((1+f)*Ve-V0)/1000;
+  const Fpress = (pe-p0)*Ae;
+  const F = Fmom + Fpress;
+  const TSFC = 3600*f/(((1+f)*Ve-V0)+(pe-p0)*Ae*1000/s.mdot);
+  return { a0, V0, Tt0, pt0, pt2, Tt2, Wc, f, Tt4, pt3, pt4, crit, choked, pe, Ve, Ae,
+           Fmom, Fpress, F_N: F*1000, TSFC, ratio: p0/pt4 };
+}
+
+// ---------------- Inputs ----------------
+const state = Object.assign({}, DEFAULTS);
+const inputsDiv = document.getElementById("inputs");
+FIELDS.forEach(f => {
+  const lab = document.createElement("label");
+  lab.innerHTML = `<span>${f.label}<small class="${f.pub?'pub':''}">${f.unit}${f.pub?" · published":""}</small></span>
+    <input type="number" id="in_${f.k}" step="${f.step}" value="${state[f.k]}">`;
+  inputsDiv.appendChild(lab);
+});
+
+function readInputs() {
+  let ok = true;
+  FIELDS.forEach(f => {
+    const el = document.getElementById("in_"+f.k);
+    const v = parseFloat(el.value);
+    const bad = !isFinite(v) || v < f.min || v > f.max;
+    el.classList.toggle("bad", bad);
+    if (bad) ok = false;
+    state[f.k] = v;
+  });
+  return ok;
+}
+function setInputs(src) {
+  FIELDS.forEach(f => document.getElementById("in_"+f.k).value = src[f.k]);
+}
+
+// ---------------- Analysis ----------------
+function validate(x) {
+  const thrust = x.F_N, sfc = x.TSFC*10, egt = x.Tt4;
+  return {
+    thrust, thrust_dev: 100*(thrust-PUBLISHED.thrust_N)/PUBLISHED.thrust_N,
+    sfc, sfc_dev: 100*(sfc-PUBLISHED.sfc_kg_daN_h)/PUBLISHED.sfc_kg_daN_h,
+    egt, egt_dev: 100*(egt-PUBLISHED.egt_K)/PUBLISHED.egt_K
+  };
+}
+function sweepR(s) {
+  const out=[]; for (let i=0;i<=20;i++){ const r=Math.round((2+0.1*i)*100)/100;
+    try { const x=cycle(r,0,s.T0,s.p0,s); out.push({r, F:x.F_N, S:x.TSFC*10, choked:x.choked}); } catch(e) {}
+  }
+  return out;
+}
+function sweepT(s) {
+  const out=[]; for (let T=1000; T<=1300; T+=25){
+    try { const x=cycle(s.r,0,s.T0,s.p0,Object.assign({},s,{Tt3:T})); out.push({T, F:x.F_N, S:x.TSFC*10, choked:x.choked}); } catch(e) {}
+  }
+  return out;
+}
+function sensitivity(s, base) {
+  const defs=[["eta_c",0.02,"Compressor efficiency ±0.02"],["eta_t",0.02,"Turbine efficiency ±0.02"],
+    ["eta_n",0.02,"Nozzle coefficient ±0.02"],["dp",0.01,"Combustor pressure loss ±0.01"],["eta_b",0.01,"Combustion efficiency ±0.01"]];
+  const rows=[];
+  for (const [k,d,label] of defs) {
+    try {
+      const up = cycle(s.r,0,s.T0,s.p0,Object.assign({},s,{[k]:Math.min(s[k]+d,1)})).F_N - base.F_N;
+      const dn = cycle(s.r,0,s.T0,s.p0,Object.assign({},s,{[k]:s[k]-d})).F_N - base.F_N;
+      rows.push({label, up, dn, mag: Math.max(Math.abs(up),Math.abs(dn))});
+    } catch(e) {}
+  }
+  return rows;
+}
+function runChecks(s, x, v, sr, st) {
+  const Wt = s.eta_m*(1+x.f)*s.cpg*(s.Tt3-x.Tt4);
+  if (!sr.length || !st.length) return [["Sweeps", false, "no valid points in the sweep ranges for these inputs"]];
+  const list = [
+    ["Power balance (compressor = turbine)", Math.abs(x.Wc-Wt)<0.5, `${x.Wc.toFixed(2)} vs ${Wt.toFixed(2)} kJ/kg`],
+    ["Temperature order", s.T0<x.Tt2 && x.Tt2<s.Tt3 && x.Tt4<s.Tt3, `Tt2 ${x.Tt2.toFixed(1)} K, Tt4 ${x.Tt4.toFixed(1)} K`],
+    ["Inlet pressure recovery", Math.abs(x.pt2-s.inlet_rec*x.pt0)<1e-9, `pt2 ${x.pt2.toFixed(2)} kPa`],
+    ["Pressure order", x.pt2<x.pt3 && x.pt4<x.pt3, `pt3 ${x.pt3.toFixed(1)}, pt4 ${x.pt4.toFixed(1)} kPa`],
+    ["Thrust decomposition", Math.abs(x.F_N-(x.Fmom+x.Fpress)*1000)<1e-6, `momentum ${(x.Fmom*1000).toFixed(2)} N`],
+    ["Nozzle unchoked at ambient", !x.choked, `p0/pt4 = ${x.ratio.toFixed(3)}, critical ${x.crit.toFixed(4)}`],
+    ["Thrust within 1% of published", Math.abs(v.thrust_dev)<1, `${v.thrust_dev.toFixed(2)} %`],
+    ["SFC within 5% of published", Math.abs(v.sfc_dev)<5, `${v.sfc_dev.toFixed(2)} %`],
+    ["Exhaust temperature within 1% of published", Math.abs(v.egt_dev)<1, `${v.egt_dev.toFixed(2)} %`],
+    ["Thrust rises with pressure ratio", sr.every((p,i)=>i===0||p.F>sr[i-1].F), `${sr[0].F.toFixed(1)} to ${sr[sr.length-1].F.toFixed(1)} N`],
+    ["SFC falls with pressure ratio", sr.every((p,i)=>i===0||p.S<sr[i-1].S), `${sr[0].S.toFixed(3)} to ${sr[sr.length-1].S.toFixed(3)}`],
+    ["Thrust rises with turbine temperature", st.every((p,i)=>i===0||p.F>st[i-1].F), `${st[0].F.toFixed(1)} to ${st[st.length-1].F.toFixed(1)} N`],
+    ["All sweep points unchoked", sr.concat(st).every(p=>!p.choked), "nozzle model valid over sweep"]
+  ];
+  return list;
+}
+
+// ---------------- Drawing ----------------
+const NS="http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function clear(svg){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+function axes(svg, W, H, pad, xlab, ylab, xr, yr, xt, yt) {
+  const x0=pad.l, x1=W-pad.r, y0=H-pad.b, y1=pad.t;
+  el("line",{x1:x0,y1:y1,x2:x0,y2:y0,stroke:"#3A3A42"},svg);
+  el("line",{x1:x0,y1:y0,x2:x1,y2:y0,stroke:"#3A3A42"},svg);
+  xt.forEach(v=>{ const x=x0+(v-xr[0])/(xr[1]-xr[0])*(x1-x0);
+    el("line",{x1:x,y1:y0,x2:x,y2:y0+4,stroke:"#3A3A42"},svg);
+    el("text",{x:x,y:y0+16,"text-anchor":"middle","font-size":11,fill:"#6F6F78"},svg).textContent=v; });
+  yt.forEach(v=>{ const y=y0-(v-yr[0])/(yr[1]-yr[0])*(y0-y1);
+    el("line",{x1:x0,y1:y,x2:x1,y2:y,stroke:"#1F1F24"},svg);
+    el("text",{x:x0-6,y:y+4,"text-anchor":"end","font-size":11,fill:"#6F6F78"},svg).textContent=v; });
+  el("text",{x:(x0+x1)/2,y:H-6,"text-anchor":"middle","font-size":12,fill:"#D4D4D8"},svg).textContent=xlab;
+  el("text",{x:14,y:(y0+y1)/2,"text-anchor":"middle","font-size":12,fill:"#D4D4D8",transform:`rotate(-90 14 ${(y0+y1)/2})`},svg).textContent=ylab;
+  return {x0,x1,y0,y1,sx:v=>x0+(v-xr[0])/(xr[1]-xr[0])*(x1-x0), sy:v=>y0-(v-yr[0])/(yr[1]-yr[0])*(y0-y1)};
+}
+function dualChart(svgId, data, xkey, xlab, xr, xt, pubX, pubLabel) {
+  const svg=document.getElementById(svgId); clear(svg);
+  const W=460,H=280,pad={l:52,r:52,t:14,b:36};
+  const Fs=data.map(d=>d.F), Ss=data.map(d=>d.S);
+  const fr=[Math.floor(Math.min(...Fs)-1), Math.ceil(Math.max(...Fs)+1)];
+  const sr=[Math.floor((Math.min(...Ss))*10)/10, Math.ceil((Math.max(...Ss))*10)/10];
+  const ax=axes(svg,W,H,pad,xlab,"Thrust (N)",xr,fr,xt,ticks(fr,5));
+  // right axis for SFC
+  for (const v of ticks(sr,5)) { const y=ax.sy(fr[0]+(v-sr[0])/(sr[1]-sr[0])*(fr[1]-fr[0]));
+    el("text",{x:W-pad.r+6,y:y+4,"font-size":11,fill:"#FF6B1A"},svg).textContent=v.toFixed(2); }
+  el("text",{x:W-12,y:(ax.y0+ax.y1)/2,"text-anchor":"middle","font-size":12,fill:"#FF6B1A",transform:`rotate(90 ${W-12} ${(ax.y0+ax.y1)/2})`},svg).textContent="SFC ×10 (kg/(daN·h))";
+  const toY2 = v => ax.sy(fr[0]+(v-sr[0])/(sr[1]-sr[0])*(fr[1]-fr[0]));
+  el("polyline",{points:data.map(d=>`${ax.sx(d[xkey])},${ax.sy(d.F)}`).join(" "),fill:"none",stroke:"#EDEDEF","stroke-width":2.2},svg);
+  el("polyline",{points:data.map(d=>`${ax.sx(d[xkey])},${toY2(d.S)}`).join(" "),fill:"none",stroke:"#FF6B1A","stroke-width":2.2,"stroke-dasharray":"6 4"},svg);
+  if (pubX!=null && pubX>=xr[0] && pubX<=xr[1]) {
+    el("line",{x1:ax.sx(pubX),y1:ax.y1,x2:ax.sx(pubX),y2:ax.y0,stroke:"#55555E","stroke-dasharray":"3 3"},svg);
+    el("text",{x:ax.sx(pubX)+4,y:ax.y1+12,"font-size":11,fill:"#8A8A93"},svg).textContent=pubLabel;
+  }
+}
+function ticks(r, n){ const out=[]; const step=(r[1]-r[0])/n; for(let i=0;i<=n;i++){ out.push(Math.round((r[0]+i*step)*100)/100);} return out; }
+
+function tornado(s, base, rows) {
+  const svg=document.getElementById("chartS"); clear(svg);
+  const W=760,H=240,pad={l:230,r:70,t:14,b:34};
+  const maxv=Math.max(...rows.map(r=>Math.max(Math.abs(r.up),Math.abs(r.dn))))*1.15||1;
+  const x0=pad.l, x1=W-pad.r, cx=(x0+x1)/2, half=(x1-x0)/2;
+  const rowH=(H-pad.t-pad.b)/rows.length;
+  rows.forEach((r,i)=>{
+    const y=pad.t+i*rowH+rowH*0.25, h=rowH*0.5;
+    const wu=Math.abs(r.up)/maxv*half, wd=Math.abs(r.dn)/maxv*half;
+    el("rect",{x:cx,y:y,width:wu,height:h,fill:"#FF6B1A"},svg);
+    el("rect",{x:cx-wd,y:y,width:wd,height:h,fill:"#3A3A42"},svg);
+    el("text",{x:x0-8,y:y+h/2+4,"text-anchor":"end","font-size":12,fill:"#D4D4D8"},svg).textContent=r.label;
+    el("text",{x:x1+6,y:y+h/2+4,"font-size":11,fill:"#8A8A93"},svg).textContent=`±${r.mag.toFixed(2)} N`;
+  });
+  el("line",{x1:cx,y1:pad.t,x2:cx,y2:H-pad.b,stroke:"#3A3A42"},svg);
+  el("text",{x:cx,y:H-10,"text-anchor":"middle","font-size":11,fill:"#8A8A93"},svg).textContent="Thrust change (N): light = input decreased, orange = input increased";
+}
+
+// ---------------- Run ----------------
+function run() {
+  if (!readInputs()) { document.getElementById("liveSub").textContent = "Fix the red input(s) to update the result."; return; }
+  try { cycle(state.r, state.M0, state.T0, state.p0, state); }
+  catch (err) { document.getElementById("liveSub").textContent = "Cannot calculate: " + err.message; return; }
+  const x = cycle(state.r, state.M0, state.T0, state.p0, state);
+  const v = validate(x);
+  const sr = sweepR(state), st = sweepT(state);
+  const rows = sensitivity(state, x);
+  const rss = Math.sqrt(rows.reduce((a,r)=>a+r.mag*r.mag,0));
+
+  document.getElementById("liveThrust").textContent = `${x.F_N.toFixed(2)} N`;
+  { const lit = Math.round(Math.min(Math.max(x.F_N,0)/100,1)*40);
+    for (let i=0;i<40;i++){ const r=document.getElementById("seg"+i); if(!r) continue;
+      r.setAttribute("fill", i<lit ? (i<26 ? "#FF6B1A" : "#FFB067") : "#24262C"); } }
+  document.getElementById("liveSub").textContent = `SFC ${(x.TSFC*10).toFixed(3)} kg/(daN·h) · exit ${x.choked?"choked":"unchoked"} · ${v.thrust_dev>=0?"+":""}${v.thrust_dev.toFixed(2)} % vs published 74 N`;
+  const cards=document.getElementById("cards"); cards.innerHTML="";
+  const mk=(hd,big,sub,dev,warn)=>{ const c=document.createElement("div"); c.className="card";
+    c.innerHTML=`<div class="hd">${hd}</div><div class="big">${big}</div><div class="sub">${sub}</div><div class="dev ${warn?'warn':''}">${dev}</div>`; cards.appendChild(c); };
+  mk("Net thrust", `${x.F_N.toFixed(2)} N`, `published ${PUBLISHED.thrust_N.toFixed(1)} N`, `${v.thrust_dev>=0?'+':''}${v.thrust_dev.toFixed(2)} %`, Math.abs(v.thrust_dev)>=1);
+  mk("SFC", `${(x.TSFC*10).toFixed(3)}`, `published ${PUBLISHED.sfc_kg_daN_h.toFixed(3)} kg/(daN·h)`, `${v.sfc_dev>=0?'+':''}${v.sfc_dev.toFixed(2)} %`, Math.abs(v.sfc_dev)>=5);
+  mk("Exhaust temperature", `${x.Tt4.toFixed(1)} K`, `published ${PUBLISHED.egt_K.toFixed(1)} K`, `${v.egt_dev>=0?'+':''}${v.egt_dev.toFixed(2)} %`, Math.abs(v.egt_dev)>=1);
+
+  document.getElementById("valTable").innerHTML = `
+    <tr><th>Quantity</th><th class="num">Model</th><th class="num">Published</th><th class="num">Difference</th></tr>
+    <tr><td>Net thrust (N)</td><td class="num">${v.thrust.toFixed(2)}</td><td class="num">74.0</td><td class="num">${v.thrust_dev.toFixed(2)} %</td></tr>
+    <tr><td>SFC (kg/(daN·h))</td><td class="num">${v.sfc.toFixed(3)}</td><td class="num">1.450</td><td class="num">${v.sfc_dev.toFixed(2)} %</td></tr>
+    <tr><td>Exhaust temperature (K)</td><td class="num">${v.egt.toFixed(1)}</td><td class="num">998.0</td><td class="num">${v.egt_dev.toFixed(2)} %</td></tr>
+    <tr><td>Compressor exit Tt2 (K)</td><td class="num">${x.Tt2.toFixed(1)}</td><td class="num">–</td><td class="num">–</td></tr>
+    <tr><td>Fuel-air ratio</td><td class="num">${x.f.toFixed(5)}</td><td class="num">–</td><td class="num">–</td></tr>
+    <tr><td>Exit velocity (m/s)</td><td class="num">${x.Ve.toFixed(1)}</td><td class="num">–</td><td class="num">–</td></tr>`;
+
+  const checks = runChecks(state, x, v, sr, st);
+  const ul=document.getElementById("checks"); ul.innerHTML="";
+  checks.forEach(([n,ok,d])=>{ const li=document.createElement("li"); li.className=ok?"":"fail"; li.textContent=`${n}: ${d}`; ul.appendChild(li); });
+  const passed=checks.filter(c=>c[1]).length;
+  ul.insertAdjacentHTML("beforeend", `<li class="summary">${passed} of ${checks.length} checks pass</li>`);
+
+  dualChart("chartR", sr, "r", "Overall pressure ratio", [2,4], [2,2.5,3,3.5,4], 2.7, "published r = 2.7");
+  dualChart("chartT", st, "T", "Turbine entry temperature (K)", [1000,1300], [1000,1100,1200,1300], 1100, "published 1100 K");
+  tornado(state, x, rows);
+  document.getElementById("uncert").textContent =
+    `Combined thrust uncertainty (root-sum-square, efficiency and loss inputs): ±${rss.toFixed(2)} N (${(100*rss/x.F_N).toFixed(1)} %).`;
+}
+
+document.getElementById("run").addEventListener("click", run);
+document.getElementById("reset").addEventListener("click", () => { Object.assign(state, DEFAULTS); setInputs(DEFAULTS); run(); });
+FIELDS.forEach(f => document.getElementById("in_"+f.k).addEventListener("input", run));
+run();
+</script>
+</body>
+</html>
